@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+
+scan-results/
+
+.venv/
+venv/
+env/
+
+.idea/
+.vscode/
+
+*.log

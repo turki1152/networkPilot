@@ -1,0 +1,4 @@
+# Network Pilot uses only the Python standard library.
+# External tools are optional depending on menu choice:
+# - nmap
+# - wireshark
