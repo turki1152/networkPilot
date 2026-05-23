@@ -17,6 +17,8 @@ d8b   db d88888b d888888b db   d8b   db  .d88b.  d8888b. db   dD      d8888b. d8
 VP   V8P Y88888P    YP     `8b8' `8d8'   `Y88P'  88   YD YP   YD      88      Y888888P Y88888P  `Y88P'     YP    
 """
 
+IS_WINDOWS = sys.platform.startswith("win")
+
 SCAN_MODES = {
     "1": {
         "name": "quick",
@@ -81,7 +83,7 @@ def find_wireshark():
 
 
 def set_console_title():
-    if sys.platform.startswith("win"):
+    if IS_WINDOWS:
         try:
             import ctypes
 
@@ -165,6 +167,9 @@ def detect_current_network():
 
 
 def detect_current_interface():
+    if not IS_WINDOWS:
+        return detect_current_interface_linux()
+
     try:
         output = subprocess.check_output(
             ["ipconfig"],
@@ -214,6 +219,55 @@ def detect_current_interface():
     return None
 
 
+def detect_current_interface_linux():
+    try:
+        route_output = subprocess.check_output(
+            ["ip", "route", "show", "default"],
+            text=True,
+            stderr=subprocess.DEVNULL,
+            encoding="utf-8",
+            errors="ignore",
+        )
+        interface = None
+        parts = route_output.split()
+        if "dev" in parts:
+            interface = parts[parts.index("dev") + 1]
+        if not interface:
+            return None
+
+        addr_output = subprocess.check_output(
+            ["ip", "-o", "-f", "inet", "addr", "show", interface],
+            text=True,
+            stderr=subprocess.DEVNULL,
+            encoding="utf-8",
+            errors="ignore",
+        )
+    except (OSError, subprocess.SubprocessError, IndexError):
+        return None
+
+    for line in addr_output.splitlines():
+        parts = line.split()
+        if "inet" not in parts:
+            continue
+
+        cidr = parts[parts.index("inet") + 1]
+        try:
+            interface_value = ipaddress.IPv4Interface(cidr)
+        except ValueError:
+            continue
+
+        network = interface_value.network
+        if not network.is_loopback and not network.is_link_local:
+            return {
+                "interface": interface,
+                "ip": str(interface_value.ip),
+                "subnet_mask": str(network.netmask),
+                "network": str(network),
+            }
+
+    return None
+
+
 def clean_interface_name(name):
     if " adapter " in name:
         return name.split(" adapter ", 1)[1]
@@ -253,10 +307,11 @@ def show_arp_table():
     print("\nARP Table")
     print("Shows IP and MAC addresses your computer recently learned on this LAN.\n")
     sys.stdout.flush()
+    command = ["arp", "-a"] if IS_WINDOWS else ["ip", "neigh"]
     try:
-        subprocess.run(["arp", "-a"], check=False)
+        subprocess.run(command, check=False)
     except OSError as error:
-        raise SystemExit(f"Could not run arp: {error}") from error
+        raise SystemExit(f"Could not run ARP table command: {error}") from error
 
 
 def run_tracert():
@@ -267,10 +322,12 @@ def run_tracert():
     print("Shows each network hop between your computer and the target.\n")
     sys.stdout.flush()
 
+    command = ["tracert", target] if IS_WINDOWS else ["traceroute", target]
     try:
-        subprocess.run(["tracert", target], check=False)
+        subprocess.run(command, check=False)
     except OSError as error:
-        raise SystemExit(f"Could not run tracert: {error}") from error
+        tool_name = "tracert" if IS_WINDOWS else "traceroute"
+        raise SystemExit(f"Could not run {tool_name}: {error}") from error
 
 
 def interface_for_target(target, detected_interface):
@@ -359,6 +416,7 @@ def main():
 
     mode = choose_scan_mode()
     use_aggressive = ask_yes_no("\nUse aggressive scan? More info, more noise")
+    save_results = ask_yes_no("Save Nmap results to files?")
     command = ["nmap", *mode["args"]]
 
     if use_aggressive and mode["name"] != "ping":
@@ -366,13 +424,20 @@ def main():
     elif use_aggressive:
         print("Aggressive scan is not used with ping scan.")
 
-    output_base = make_output_base(target, mode["name"])
-    command.extend(["-oA", str(output_base), target])
+    output_base = None
+    if save_results:
+        output_base = make_output_base(target, mode["name"])
+        command.extend(["-oA", str(output_base)])
+
+    command.append(target)
 
     print("\nReady to scan")
     print(f"Target: {target}")
     print(f"Scan:   {mode['name']} - {mode['explain']}")
-    print(f"Output: {output_base}.*")
+    if output_base:
+        print(f"Output: {output_base}.*")
+    else:
+        print("Output: not saved")
     print("\nCommand:")
     print(" ".join(command))
 
@@ -384,10 +449,13 @@ def main():
         print("\nScan stopped by user.")
         return
 
-    print("\nDone. Results saved as:")
-    print(f"  {output_base}.nmap")
-    print(f"  {output_base}.gnmap")
-    print(f"  {output_base}.xml")
+    if output_base:
+        print("\nDone. Results saved as:")
+        print(f"  {output_base}.nmap")
+        print(f"  {output_base}.gnmap")
+        print(f"  {output_base}.xml")
+    else:
+        print("\nDone. Results were not saved.")
 
 
 if __name__ == "__main__":
