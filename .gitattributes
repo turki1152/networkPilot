@@ -1,4 +1,4 @@
 *.py text eol=lf
-Networkpilot text eol=lf
+networkpilot text eol=lf
 *.md text eol=lf
 *.txt text eol=lf

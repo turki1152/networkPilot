@@ -1,6 +1,6 @@
-# Network Pilot
+# networkpilot
 
-Network Pilot is a simple network toolkit written in Python. It gives you a friendly menu for common local network tasks like Nmap scans, Wireshark capture, ARP table viewing, and traceroute.
+networkpilot is a simple network toolkit written in Python. It gives you a friendly menu for common local network tasks like Nmap scans, Wireshark capture, ARP table viewing, and traceroute.
 
 Use this tool only on networks and systems you own or have permission to test.
 
@@ -38,22 +38,22 @@ Download:
 Open PowerShell in this folder and run:
 
 ```powershell
-python .\NetworkPilot.py
+python .\networkpilot.py
 ```
 
 On Linux, run:
 
 ```bash
-chmod +x Networkpilot
-./Networkpilot
+chmod +x networkpilot
+./networkpilot
 ```
 
-To run it by typing `Networkpilot` from anywhere, move the launcher to a folder in your PATH:
+To run it by typing `networkpilot` from anywhere, move the launcher to a folder in your PATH:
 
 ```bash
-sudo cp Networkpilot /usr/local/bin/Networkpilot
-sudo cp NetworkPilot.py /usr/local/bin/NetworkPilot.py
-Networkpilot
+sudo cp networkpilot /usr/local/bin/networkpilot
+sudo cp networkpilot.py /usr/local/bin/networkpilot.py
+networkpilot
 ```
 
 ## Menu
@@ -67,7 +67,7 @@ Networkpilot
 
 ## Notes
 
-- Network Pilot asks whether to save Nmap scan results.
+- networkpilot asks whether to save Nmap scan results.
 - Saved Nmap scan results go in `scan-results`.
 - `scan-results` is ignored by Git so private IPs and scan data are not uploaded.
 - Some Nmap scan modes may require running PowerShell as Administrator.

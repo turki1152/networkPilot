@@ -7,7 +7,7 @@ from datetime import datetime
 from pathlib import Path
 
 
-APP_NAME = "Network Pilot"
+APP_NAME = "networkpilot"
 APP_BANNER = r"""
 d8b   db d88888b d888888b db   d8b   db  .d88b.  d8888b. db   dD      d8888b. d888888b db       .d88b.  d888888b 
 888o  88 88'     `~~88~~' 88   I8I   88 .8P  Y8. 88  `8D 88 ,8P'      88  `8D   `88'   88      .8P  Y8. `~~88~~' 
